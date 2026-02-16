@@ -82,12 +82,12 @@ function Index() {
               Data stays inside Wells Fargo's environment—no new workflows, no external data movement.
             </p>
 
-            {/* Single Primary CTA */}
+            {/* Primary CTAs */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.3 }}
-              className="mb-4 sm:mb-6 md:mb-8 w-full sm:w-auto"
+              className="mb-4 sm:mb-6 md:mb-8 flex flex-col sm:flex-row gap-3 sm:gap-4 w-full sm:w-auto"
             >
               <Link to="/contact" className="w-full sm:w-auto">
                 <Button size="lg" className="bg-[#FFB81C] hover:bg-[#FFB81C]/90 text-[#2B2B2B] font-semibold text-xs sm:text-sm md:text-base lg:text-lg px-4 py-3 sm:px-6 sm:py-4 md:px-8 md:py-5 lg:px-10 lg:py-6 h-auto shadow-xl hover:shadow-2xl transition-all duration-300 w-full sm:w-auto">
@@ -95,6 +95,17 @@ function Index() {
                   <ArrowRight className="ml-1.5 sm:ml-2 w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5" />
                 </Button>
               </Link>
+              <a
+                href="https://sandbox.futeurcredx.com/demo/wells-fargo"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full sm:w-auto"
+              >
+                <Button size="lg" variant="outline" className="border-white/40 text-white hover:bg-white/10 hover:text-white font-semibold text-xs sm:text-sm md:text-base lg:text-lg px-4 py-3 sm:px-6 sm:py-4 md:px-8 md:py-5 lg:px-10 lg:py-6 h-auto transition-all duration-300 w-full sm:w-auto">
+                  Try Live Demo
+                  <ArrowRight className="ml-1.5 sm:ml-2 w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5" />
+                </Button>
+              </a>
             </motion.div>
 
             {/* Key Metrics */}
