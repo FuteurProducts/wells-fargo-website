@@ -56,87 +56,39 @@ function Contact() {
     setErrors({});
 
     try {
-      // Validate form data
       const validatedData = contactSchema.parse(formData);
 
-      // Prepare template parameters for auto-reply (to user)
-      // Template variables: {{name}} and {{title}}
-      const autoReplyParams = {
-        name: `${validatedData.firstName} ${validatedData.lastName}`,
-        title: validatedData.message,
-      };
-
-      // Prepare template parameters for business notification (to you)
-      // Template uses: {{name}}, {{email}}, {{message}}, {{time}}
-      const currentTime = new Date().toLocaleString('en-US', {
-        weekday: 'short',
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-        hour12: true
+      const response = await fetch('https://api.sandbox.futeurcredx.com/api/v1/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: `${validatedData.firstName} ${validatedData.lastName}`.trim(),
+          email: validatedData.email,
+          company: '',
+          message: validatedData.message || 'No message provided',
+          source_site: 'wells-fargo.futeurcredx.com',
+          source_form: 'contact_sales',
+        }),
       });
 
-      const businessParams = {
-        name: `${validatedData.firstName} ${validatedData.lastName}`,
-        email: validatedData.email,
-        message: validatedData.message,
-        time: currentTime,
-        // Also include title for subject line
-        title: `Contact Form Submission from ${validatedData.firstName} ${validatedData.lastName}`,
-      };
+      const result = await response.json();
 
-      // Log parameters being sent for debugging
-      console.log("Sending auto-reply with params:", autoReplyParams);
-      console.log("Sending business notification with params:", businessParams);
-
-      // Send auto-reply email to user
-      try {
-        const autoReplyResponse = await emailjs.send(
-          EMAILJS_SERVICE_ID,
-          EMAILJS_AUTO_REPLY_TEMPLATE,
-          autoReplyParams
-        );
-        console.log("Auto-reply sent successfully:", autoReplyResponse);
-      } catch (autoReplyError: any) {
-        console.error("Auto-reply email error:", autoReplyError);
-        console.error("Auto-reply error details:", {
-          status: autoReplyError?.status,
-          text: autoReplyError?.text,
-          response: autoReplyError?.response,
+      if (result.success) {
+        toast({
+          title: "Message Sent Successfully",
+          description: "Thank you for contacting us. We've received your message and will get back to you within 24-48 hours. Please check your email for confirmation.",
         });
-        // Continue to send business notification even if auto-reply fails
+
+        setFormData({
+          firstName: "",
+          lastName: "",
+          email: "",
+          message: "",
+        });
+      } else {
+        throw new Error(result.message);
       }
-
-      // Send notification email to business
-      const businessResponse = await emailjs.send(
-        EMAILJS_SERVICE_ID,
-        EMAILJS_BUSINESS_TEMPLATE,
-        businessParams
-      );
-      console.log("Business notification sent successfully:", businessResponse);
-
-      toast({
-        title: "Message Sent Successfully",
-        description: "Thank you for contacting us. We've received your message and will get back to you within 24-48 hours. Please check your email for confirmation.",
-      });
-
-      // Reset form
-      setFormData({
-        firstName: "",
-        lastName: "",
-        email: "",
-        message: "",
-      });
     } catch (error: any) {
-      console.error("EmailJS Error:", error);
-      console.error("Error details:", {
-        status: error?.status,
-        text: error?.text,
-        response: error?.response,
-      });
-      
       if (error instanceof z.ZodError) {
         const fieldErrors: Record<string, string> = {};
         error.errors.forEach((err) => {
@@ -151,10 +103,10 @@ function Contact() {
           variant: "destructive",
         });
       } else {
-        const errorMessage = error?.text || error?.message || "Unknown error";
+        console.error("Form submission error:", error);
         toast({
           title: "Error Sending Message",
-          description: `There was an error sending your message: ${errorMessage}. Please try again later or contact us directly at support@futeurcredx.com`,
+          description: "There was an error sending your message. Please try again later or contact us directly at support@futeurcredx.com",
           variant: "destructive",
         });
       }

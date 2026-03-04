@@ -81,12 +81,11 @@ function Pilot() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     try {
       const validatedData = pilotFormSchema.parse(formData);
       setIsSubmitting(true);
-      
-      // Format SMB count for display
+
       const smbCountLabels: Record<string, string> = {
         "less-than-100k": "Less than 100K",
         "100k-500k": "100K - 500K",
@@ -96,64 +95,33 @@ function Pilot() {
       };
       const smbCountDisplay = validatedData.smbCount ? smbCountLabels[validatedData.smbCount] || validatedData.smbCount : "Not specified";
 
-      // Prepare template parameters for auto-reply (to user)
-      const autoReplyParams = {
-        name: validatedData.name,
-        title: `Pilot Program Application - ${validatedData.company}`,
-      };
-
-      // Prepare template parameters for business notification (to you)
-      const currentTime = new Date().toLocaleString('en-US', {
-        weekday: 'short',
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-        hour12: true
+      const response = await fetch('https://api.sandbox.futeurcredx.com/api/v1/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: validatedData.name,
+          email: validatedData.email,
+          phone: validatedData.phone || '',
+          company: validatedData.company,
+          message: `Pilot Application\nTitle: ${validatedData.title}\nSMB Count: ${smbCountDisplay}\nConsent: Yes`,
+          source_site: 'wells-fargo.futeurcredx.com',
+          source_form: 'request_pilot',
+        }),
       });
 
-      // Send all individual fields so they can be displayed separately in the template
-      const pilotNotificationParams = {
-        name: validatedData.name,
-        title: validatedData.title,
-        company: validatedData.company,
-        email: validatedData.email,
-        phone: validatedData.phone || "Not provided",
-        smb_count: smbCountDisplay,
-        time: currentTime,
-        // Also include formatted message for backward compatibility
-        message: `Pilot Program Application Details:\n\nName: ${validatedData.name}\nTitle: ${validatedData.title}\nCompany: ${validatedData.company}\nEmail: ${validatedData.email}\nPhone: ${validatedData.phone || 'Not provided'}\nSMB Count: ${smbCountDisplay}\n\nConsent Given: Yes`,
-      };
+      const result = await response.json();
 
-      // Send auto-reply email to user
-      try {
-        await emailjs.send(
-          EMAILJS_SERVICE_ID,
-          EMAILJS_AUTO_REPLY_TEMPLATE,
-          autoReplyParams
-        );
-        console.log("Auto-reply sent successfully");
-      } catch (autoReplyError: any) {
-        console.error("Auto-reply email error:", autoReplyError);
-        // Continue even if auto-reply fails
+      if (result.success) {
+        setIsSubmitted(true);
+        toast({
+          title: "Application Submitted",
+          description: "We've received your pilot application and will contact you within 24 hours to schedule your review session. Please check your email for confirmation.",
+        });
+      } else {
+        throw new Error(result.message);
       }
-
-      // Send notification email to business
-      await emailjs.send(
-        EMAILJS_SERVICE_ID,
-        EMAILJS_PILOT_TEMPLATE,
-        pilotNotificationParams
-      );
-      console.log("Pilot notification sent successfully");
-      
-      setIsSubmitted(true);
-      toast({
-        title: "Application Submitted",
-        description: "We've received your pilot application and will contact you within 24 hours to schedule your review session. Please check your email for confirmation.",
-      });
     } catch (error) {
-      console.error("Pilot form error:", error);
+      console.error("Form submission error:", error);
       if (error instanceof z.ZodError) {
         toast({
           title: "Validation Error",
